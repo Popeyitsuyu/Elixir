@@ -74,7 +74,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="card h-100">
                     <div class="position-relative">
-                        {% if producto.imagen %}
+                        {% if producto.imagenes.all %}
+                            <img src="{{ producto.imagenes.all.0.imagen.url }}" class="card-img-top" alt="{{ producto.nombre }}" style="height: 250px; object-fit: cover;">
+                        {% elif producto.imagen %}
                             <img src="{{ producto.imagen.url }}" class="card-img-top" alt="{{ producto.nombre }}" style="height: 250px; object-fit: cover;">
                         {% else %}
                             <div class="bg-light d-flex align-items-center justify-content-center" style="height: 250px;">
@@ -106,7 +108,7 @@
                                     data-id="{{ producto.id }}"
                                     data-nombre="{{ producto.nombre|escapejs }}"
                                     data-precio="{{ producto.precio }}"
-                                    data-imagen="{% if producto.imagen %}{{ producto.imagen.url }}{% endif %}"
+                                    data-imagen="{% if producto.imagenes.all %}{{ producto.imagenes.all.0.imagen.url|escapejs }}{% elif producto.imagen %}{{ producto.imagen.url|escapejs }}{% endif %}"
                                     {% if producto.stock == 0 %}disabled{% endif %}>
                                     <i class="fas fa-cart-plus"></i> Agregar
                                 </button>

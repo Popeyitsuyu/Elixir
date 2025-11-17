@@ -1,0 +1,13 @@
+# Ignorar archivos de medios (imágenes subidas)
+/Backend/media/
+
+# Node frontend
+/Backend/frontend/node_modules/
+/Backend/frontend/build/
+
+# Entorno virtual local
+/Backend/elixir_env/
+
+# OS files
+.DS_Store
+Thumbs.db

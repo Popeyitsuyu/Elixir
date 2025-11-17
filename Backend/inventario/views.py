@@ -1,15 +1,13 @@
 from django.shortcuts import render, get_object_or_404
 from django.db.models import Q
 from .models import Producto, Categoria
+from django.http import JsonResponse
 
 
 
 def home(request):
-    # Mostrar solo las categorías deseadas, activas y en mayúscula la primera letra
-    categorias = Categoria.objects.filter(
-        nombre__in=["Pisco", "Ron", "Cerveza", "Vino"],
-        activa=True
-    )
+    # Mostrar todas las categorías activas (evita dependencias de nombres singulares/plurales)
+    categorias = Categoria.objects.filter(activa=True)
     productos_destacados = Producto.objects.filter(activo=True)[:8]
     productos_prueba = Producto.objects.filter(nombre__icontains="Prueba", activo=True)
 
@@ -63,3 +61,49 @@ def detalle_producto(request, producto_id):
 
 def checkout(request):
     return render(request, 'checkout.html')
+
+
+def api_productos(request):
+    """API simple que devuelve productos y categorias. Las URLs de las imágenes
+    son absolutas (request.build_absolute_uri) para que el frontend React las
+    pueda consumir directamente desde el backend.
+    """
+    productos_qs = Producto.objects.filter(activo=True)
+    categorias_qs = Categoria.objects.filter(activa=True)
+
+    productos = []
+    for p in productos_qs:
+        imagen_url = ''
+        try:
+            # Preferir imágenes relacionadas (ProductoImagen) si existen
+            if hasattr(p, 'imagenes') and p.imagenes.exists():
+                primera = p.imagenes.first()
+                if primera and getattr(primera, 'imagen', None):
+                    imagen_url = request.build_absolute_uri(primera.imagen.url)
+            # Si no hay imágenes relacionadas, usar el campo imagen del producto
+            elif p.imagen:
+                imagen_url = request.build_absolute_uri(p.imagen.url)
+        except Exception:
+            imagen_url = ''
+        # Si no hay imagen en absoluto, usar un placeholder público
+        if not imagen_url:
+            imagen_url = 'https://via.placeholder.com/400x250?text=Sin+imagen'
+        productos.append({
+            'id': p.id,
+            'nombre': p.nombre,
+            'sku': p.sku,
+            'precio': float(p.precio) if p.precio is not None else 0,
+            'costo': float(p.costo) if p.costo is not None else 0,
+            'stock': p.stock,
+            'descripcion': p.descripcion,
+            'imagen': imagen_url,
+            'categoria': {
+                'id': p.categoria.id,
+                'nombre': p.categoria.nombre,
+            },
+            'activo': p.activo,
+        })
+
+    categorias = [{'id': c.id, 'nombre': c.nombre} for c in categorias_qs]
+
+    return JsonResponse({'productos': productos, 'categorias': categorias}, safe=False)
